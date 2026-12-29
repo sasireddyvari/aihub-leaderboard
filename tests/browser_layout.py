@@ -23,6 +23,12 @@ def main():
                 assert page.locator("#picks .pick").count() == 6
                 assert page.locator("#freshness").inner_text().startswith("Refresh date: 20")
                 assert page.locator("#rank-panel").is_hidden()
+                assert page.locator("#picks .pick-rank").count() > 0
+                page.locator(".quick-nav [data-tab=tools-panel]").click()
+                assert "4.10 GB" in page.locator("#vector-result").inner_text()
+                assert "16.00 GB" in page.locator("#gpu-result").inner_text()
+                page.locator(".quick-nav [data-tab=retrieval-panel]").click()
+                assert page.locator("#retrieval-picks").inner_text()
                 page.locator(".quick-nav [data-tab=open-models]").click()
                 assert page.locator("#shortlists article").count() == 2
                 assert page.locator("#shortlists").is_visible()

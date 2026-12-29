@@ -25,6 +25,14 @@ function options(id, items, preferred, all=false) {
     for (const item of items) el.add(new Option(label(item), item));
     if (items.includes(preferred)) el.value=preferred;
 }
+function position(rank,count) {
+    return "#"+rank+" of "+count;
+}
+function scoreDetails(score,type) {
+    const d=document.createElement("details");d.className="score-details";
+    d.append(element("summary","Benchmark details"),element("small",label(type)+" "+Number(score).toFixed(2)+" · comparative score, not accuracy"));
+    return d;
+}
 function renderPicks() {
     const root=$("picks");root.replaceChildren();
     let currentGroup="", groupRoot;
@@ -39,8 +47,8 @@ function renderPicks() {
             const meta=document.createElement("span");meta.className="pick-meta";
             meta.textContent=pick.model.organization+" · "+pick.model.license;
             const rank=document.createElement("p");rank.className="pick-rank";
-            rank.textContent="#"+pick.model.rank+(pick.tied>1?" (tie)":"")+" · "+pick.model.score.toFixed(2);
-            article.append(meta,rank);if(pick.id.endsWith("_open"))article.append(modelLinks(pick.model));
+            rank.textContent=position(pick.model.rank,pick.board_count)+(pick.tied>1?" (tie)":"");
+            article.append(meta,rank,scoreDetails(pick.model.score,pick.score_type));if(pick.id.endsWith("_open"))article.append(modelLinks(pick.model));
         }
         const reason=document.createElement("p");reason.className="pick-reason";reason.textContent=pick.reason;article.append(reason);
         if(pick.model){
@@ -68,7 +76,7 @@ function loadBoard() {
     $("group").value="";
     const first=board.rows[0];
     $("winner").textContent=first.model_name;
-    $("winnerScore").textContent="Rank "+first.rank+" · "+first.score.toFixed(2);
+    $("winnerScore").textContent=position(first.rank,board.rows.length);
     $("count").textContent=board.rows.length;
     $("date").textContent=first.published;
     $("scoreType").textContent="Published "+label(board.score_type);
@@ -83,9 +91,9 @@ function render() {
     $("more").hidden=filtered.length<=limit;
     for(const row of filtered.slice(0,limit)) {
         const tr=document.createElement("tr");tr.setAttribute("role","row");
-        const cells=[["Rank",row.rank],["Model",row.model_name],["Organization",row.organization],["License",row.license],["Score",row.score.toFixed(2)]];
+        const cells=[["Rank",row.rank],["Model",row.model_name],["Organization",row.organization],["License",row.license],["Position",position(row.rank,board.rows.length)]];
         for(const [label,value] of cells) {
-            const td=document.createElement("td");td.dataset.label=label;td.setAttribute("role","cell");td.textContent=value;tr.append(td);
+            const td=document.createElement("td");td.dataset.label=label;td.setAttribute("role","cell");td.textContent=value;if(label==="Position")td.append(scoreDetails(row.score,board.score_type));tr.append(td);
         }
         const td=document.createElement("td"), input=document.createElement("input");
         td.dataset.label="Compare";td.setAttribute("role","cell");
@@ -106,7 +114,7 @@ function compare() {
     for(const row of board.rows.filter(r=>selected.has(r.model_name))) {
         const div=document.createElement("div");div.className="comparison";
         const name=document.createElement("strong");name.textContent=row.model_name;
-        const score=document.createElement("span");score.textContent="Rank "+row.rank+" · "+row.score.toFixed(2);
+        const score=document.createElement("span");score.textContent=position(row.rank,board.rows.length);
         div.append(name,score);$("compare").append(div);
     }
 }
@@ -143,7 +151,7 @@ function renderShortlists(){
         if(!rows.length)col.append(element("p","No matching models in the checked data.","muted"));
         for(const r of rows){
             const item=document.createElement("div");item.className="short-row";
-            item.append(element("strong",r.model_name),element("small","#"+r.rank+" · "+r.score.toFixed(2)+" · "+r.license),modelLinks(r));col.append(item);
+            item.append(element("strong",r.model_name),element("small",position(r.rank,b.rows.length)+" · "+r.license),modelLinks(r));col.append(item);
         }
         if(b)col.append(element("small",label(b.arena)+" · "+b.rows[0].published));root.append(col);
     }
@@ -175,9 +183,61 @@ function setupIntelligence(){
     options("price-provider",unique((payload.prices?.rows||[]).map(r=>r.provider)),"",true);
     for(const id of ["price-provider","input-tokens","output-tokens","budget","price-sort","tool-only"])$(id).addEventListener("input",renderPrices);
     renderPrices();
-    for(const info of payload.inventory||[]){
-        $("inventory").append(element("p",label(info.arena)+" / "+info.category+" · "+info.rows+" rows · "+Object.entries(info.licenses).map(([k,v])=>k+": "+v).join(", ")));
+    setupTools();
+    renderRetrieval();
+    $("retrieval-kind").addEventListener("change",renderRetrieval);
+    $("retrieval-group").addEventListener("change",renderRetrieval);
+}
+
+
+function renderRetrieval(){
+    const data=payload.retrieval||{results:{}};
+    const kind=$("retrieval-kind").value, group=$("retrieval-group").value;
+    const result=data.results[kind], root=$("retrieval-picks");root.replaceChildren();
+    $("retrieval-source").textContent=data.date?data.benchmark+" · Retrieved "+data.date:"";
+    const rows=result?.groups?.[group]||[];
+    if(!rows.length){root.append(element("p","No comparable results retrieved. Explore the source leaderboard."));return;}
+    for(const r of rows){
+        const card=document.createElement("article");
+        card.append(element("h3",r.name),element("strong",position(r.rank,result.count)),
+            element("small",r.open?"Open weights · "+(r.license||"Check license"):"Other access model"),
+            element("p",r.tasks+" benchmark tasks · "+r.trained_tasks+" reported training overlaps","muted"));
+        if(r.parameters!=null)card.append(element("small",r.parameters+"B parameters"));
+        if(r.dimensions!=null)card.append(element("small",r.dimensions+" dimensions"));
+        const d=document.createElement("details");d.append(element("summary","Benchmark details"),element("small","Published task-type mean: "+r.score.toFixed(4)));card.append(d);
+        if(r.open&&/^[\w.-]+\/[\w.-]+$/.test(r.name)){
+            const a=element("a","Model card");a.href="https://huggingface.co/"+r.name;a.target="_blank";a.rel="noopener noreferrer";card.append(a);
+        }
+        root.append(card);
     }
+}
+const stacks={
+    rag:[["Ingest","Docling / PyMuPDF"],["Retrieve","Embedding + pgvector or Qdrant"],["Rerank","Cross-encoder reranker"],["Answer","LLM with citations"],["Evaluate","Ragas / DeepEval"]],
+    agent:[["Route","Deterministic rules first"],["Orchestrate","LangGraph or plain Python"],["Tools","Typed APIs / MCP"],["State","PostgreSQL"],["Evaluate","Tool assertions + DeepEval"]],
+    document:[["Extract","PyMuPDF / Docling"],["OCR","Tesseract / PaddleOCR"],["Interpret","Vision model on demand"],["Validate","Schema + page evidence"],["Review","Human approval for uncertainty"]],
+    forecast:[["Prepare","Pandas / Spark"],["Select","PyCaret / rolling backtests"],["Predict","Statistical + ML models"],["Schedule","Airflow"],["Track","MLflow"]]
+};
+function renderStack(){
+    const use=$("stack-use").value, mode=$("stack-mode").value;
+    const root=$("stack-result");root.replaceChildren();
+    const serving=mode==="private"?"vLLM / Ollama where compatible":mode==="api"?"Approved model API":"Private serving + policy-controlled API fallback";
+    for(const [i,[name,tool]] of [...stacks[use],["Serve",use==="forecast"?"Batch jobs / FastAPI":serving],["Monitor","Prometheus + Grafana"]].entries()){
+        const row=document.createElement("div");row.className="stack-step";row.append(element("span",String(i+1),"step-number"),element("strong",name),element("span",tool));root.append(row);
+    }
+}
+function renderCalculators(){
+    const n=id=>Number($(id).value);
+    const p=n("param-b"), bits=n("bits"), gpu=n("gpu-count"), mem=n("gpu-memory");
+    $("gpu-result").textContent=[p,bits,gpu,mem].every(v=>Number.isFinite(v)&&v>0)&&p<=5000&&gpu<=1024&&mem<=1024&&Number.isInteger(gpu)
+        ?(p*bits/8).toFixed(2)+" GB weights · "+(gpu*mem).toFixed(0)+" GB total nominal capacity":"Enter valid positive GPU and model values.";
+    const vectors=n("vectors"),dim=n("dimensions"),bytes=n("vector-bytes");
+    $("vector-result").textContent=[vectors,dim,bytes].every(v=>Number.isFinite(v)&&v>0)&&vectors<=1e11&&dim<=1e5
+        ?(vectors*dim*bytes/1e9).toFixed(2)+" GB raw vector storage":"Enter valid positive storage values.";
+}
+function setupTools(){
+    for(const id of ["stack-use","stack-mode"])$(id).addEventListener("change",renderStack);
+    for(const id of ["param-b","bits","gpu-count","gpu-memory","vectors","dimensions","vector-bytes"])$(id).addEventListener("input",renderCalculators);
+    renderStack();renderCalculators();
 }
 
 (async()=>{

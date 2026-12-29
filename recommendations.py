@@ -72,7 +72,7 @@ def recommendations(boards):
                 'RAG & grounding' if arenas == RAG else 'Specialized tasks',
                 'fallback': fallback}
         if board:
-            card.update(arena=board['arena'], category=board['category'], score_type=board['score_type'])
+            card.update(arena=board['arena'], category=board['category'], score_type=board['score_type'], board_count=len(board['rows']))
         if rows:
             card['model'] = rows[0]
             card['tied'] = sum(r['rank'] == rows[0]['rank'] for r in rows)

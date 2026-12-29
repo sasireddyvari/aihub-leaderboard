@@ -17,6 +17,10 @@ python build_site.py
 python -m http.server 8080 --directory _site
 ```
 
+## Developer intelligence
+
+The homepage shows benchmark positions rather than raw ratings; original values remain in expandable details and CSV. The Embeddings tab fetches a small MTEB Multilingual v2 retrieval/reranking summary on each build, comparing full task-type coverage only. A source failure is isolated and shown as unavailable. The Build & deploy tab offers rule-based architecture patterns, weight-only GPU memory and raw vector storage calculators. BFCL is linked for function-calling evaluation; no BFCL scores are imported. Model news and verified runtime compatibility are separate roadmap items.
+
 ## Architecture
 
 ```mermaid
