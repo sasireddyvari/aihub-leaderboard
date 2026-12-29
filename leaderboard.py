@@ -25,7 +25,7 @@ def normalize(frame):
     required = {"model_name", "category", "rank", "leaderboard_publish_date"}
     if not required <= set(frame.columns):
         raise ValueError("Unexpected Arena schema")
-    score = next((key for key in ("index_score", "rating", "score")
+    score = next((key for key in ("index_score", "rating", "score", "raw_score")
                   if key in frame and frame[key].notna().any()), None)
     if score is None:
         raise ValueError("No published score column")
@@ -34,7 +34,7 @@ def normalize(frame):
                                       errors="raise").dt.strftime("%Y-%m-%d")
     data["rank"] = pd.to_numeric(data["rank"], errors="raise")
     data["score"] = pd.to_numeric(data[score], errors="raise")
-    data = data.dropna(subset=["model_name", "category", "rank", "score"])
+    data = data.dropna(subset=["model_name", "category", "rank", "score", "published"])
     if data.empty or not data["score"].map(isfinite).all() or (data["rank"] < 1).any():
         raise ValueError("Invalid leaderboard values")
     for name in ("organization", "license"):

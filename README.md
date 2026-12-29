@@ -2,6 +2,21 @@
 
 A lightweight Streamlit dashboard for published AI model rankings. Discover the leading models by capability, compare scores, filter by organization and license, and explore historical results without maintaining hardcoded model rankings.
 
+## Public web dashboard
+
+GitHub Pages deployment is configured at the expected URL:
+https://sasireddyvari.github.io/ai-model-leaderboard/
+
+Enable Settings → Pages → Source → GitHub Actions once. The Publish leaderboard workflow builds the static dashboard and refreshes the Arena snapshot every six hours (UTC), on master pushes and on manual dispatch. The last successful deployment remains available if a refresh fails. The web dashboard includes category, organization and license filters, search, model comparison, CSV export, dark/light mode, and snapshot freshness. Historical charts remain available in the Streamlit application.
+
+For local static preview:
+
+```bash
+pip install -r requirements.txt
+python build_site.py
+python -m http.server 8080 --directory _site
+```
+
 ## Architecture
 
 ```mermaid

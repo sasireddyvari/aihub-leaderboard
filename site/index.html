@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore the latest published AI model rankings by capability.">
+<title>AI Model Leaderboard | Sasi Reddyvari</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<main>
+<header><div class="brand">SR <span>AI ENGINEERING / MODEL INTELLIGENCE</span></div><button id="theme" type="button">Toggle theme</button></header>
+<section class="hero"><p class="eyebrow">MODEL INTELLIGENCE</p><h1>AI Model Leaderboard</h1><p>Find the leading models for your task. Published Arena rankings, independently visualized.</p><p id="freshness" role="status" class="muted">Loading the latest published snapshot…</p></section>
+<section id="dashboard" hidden>
+<div class="filters">
+<label>Arena<select id="arena"></select></label><label>Category<select id="category"></select></label>
+<label>Organization<select id="org"></select></label><label>License<select id="license"></select></label>
+<label class="search">Find a model<input id="search" type="search" placeholder="Search model name"></label>
+</div>
+<div class="stats"><article><small>Highest published rank</small><strong id="winner"></strong><span id="winnerScore"></span></article><article><small>Ranked models</small><strong id="count"></strong><span>Before filters</span></article><article><small>Publisher update</small><strong id="date"></strong><span id="scoreType"></span></article></div>
+<section class="tablebox"><div class="tablehead"><div><h2>Rankings</h2><p id="summary" class="muted"></p></div><button id="csv">Export CSV</button></div>
+<div class="scroll"><table><thead><tr><th>Rank</th><th>Model</th><th>Organization</th><th>License</th><th>Score</th><th>Compare</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="tablebox"><h2>Compare selected models</h2><p class="muted">Select up to five models in the table. Scores are comparable only within the selected board.</p><div id="compare"></div></section>
+</section>
+<p id="error" role="alert" hidden>Rankings are not available. Reload this page or visit the original Arena leaderboard.</p>
+<footer>Built by <a href="https://github.com/sasireddyvari">Sasi Reddyvari</a> · Data: <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">Arena Leaderboard Dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://arena.ai/leaderboard">Official rankings</a> · <a href="https://github.com/sasireddyvari/ai-model-leaderboard">Source code</a><p>Independent dashboard. Published ranks are preserved; scores across different methodologies are not interchangeable.</p></footer>
+</main>
+</body>
+</html>
