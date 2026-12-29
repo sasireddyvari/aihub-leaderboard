@@ -7,7 +7,7 @@ A lightweight Streamlit dashboard for published AI model rankings. Discover the 
 GitHub Pages deployment is configured at the expected URL:
 https://sasireddyvari.github.io/ai-model-leaderboard/
 
-Enable Settings → Pages → Source → GitHub Actions once. The Publish leaderboard workflow builds the static dashboard and refreshes the Arena snapshot every six hours (UTC), on master pushes and on manual dispatch. The last successful deployment remains available if a refresh fails. The web dashboard includes category, organization and license filters, search, model comparison, CSV export, dark/light mode, and snapshot freshness. Historical charts remain available in the Streamlit application.
+Enable Settings → Pages → Source → GitHub Actions once. The Publish leaderboard workflow builds the static dashboard and refreshes the Arena snapshot daily at 03:23 UTC (06:23 Kuwait time), on master pushes and on manual dispatch. The last successful deployment remains available if a refresh fails. The landing page shows benchmark-based picks for agentic AI, permissively licensed open-weight candidates, proprietary agents, RAG (search factuality proxy), general AI, coding and vision. Picks preserve the original rank and publication date, and are calculated from the current snapshot without hardcoded model names. Only explicit recognized permissive licenses qualify for open-weight shortlists; custom and unknown licenses are excluded and actual weight access must be verified. The web dashboard includes category, organization and license filters, search, model comparison, CSV export, dark/light mode, and snapshot freshness. Historical charts remain available in the Streamlit application.
 
 For local static preview:
 
@@ -52,7 +52,7 @@ Open the URL printed by Streamlit. No model API key or GPU is required. Internet
 python -m pytest -q
 ```
 
-The unit tests use synthetic rows to verify schema handling and category/date isolation. Live source availability depends on Hugging Face and Arena publication. No automatic background scheduler or persistent snapshot storage is needed for this on-demand dashboard.
+The unit tests use synthetic rows to verify schema handling and category/date isolation. Live source availability depends on Hugging Face and Arena publication. The Pages workflow refreshes its snapshot daily; Streamlit continues to fetch data on demand.
 
 ## Data attribution
 

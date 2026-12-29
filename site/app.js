@@ -9,6 +9,35 @@ function options(id, items, preferred, all=false) {
     for (const item of items) el.add(new Option(label(item), item));
     if (items.includes(preferred)) el.value=preferred;
 }
+function renderPicks() {
+    const root=$("picks");root.replaceChildren();
+    for(const pick of payload.recommendations || []) {
+        const article=document.createElement("article");article.className="pick";
+        const title=document.createElement("h3");title.textContent=pick.title;
+        const name=document.createElement("strong");name.className="pick-model";
+        name.textContent=pick.model?pick.model.model_name:"No verified pick";
+        article.append(title,name);
+        if(pick.model){
+            const meta=document.createElement("span");meta.className="pick-meta";
+            meta.textContent=pick.model.organization+" · "+pick.model.license;
+            const rank=document.createElement("p");rank.className="pick-rank";
+            rank.textContent="Published rank #"+pick.model.rank+(pick.tied>1?" (tie)":"")+" · "+pick.model.score.toFixed(2)+" "+label(pick.score_type);
+            article.append(meta,rank);
+        }
+        const reason=document.createElement("p");reason.className="pick-reason";reason.textContent=pick.reason;article.append(reason);
+        if(pick.model){
+            const date=document.createElement("small");date.textContent="Source: "+label(pick.arena)+" / "+pick.category+" · "+pick.model.published;
+            const button=document.createElement("button");button.type="button";button.textContent="See rankings";
+            button.addEventListener("click",()=>{
+                $("arena").value=pick.arena;loadCategories();
+                $("category").value=pick.category;loadBoard();
+                $("search").value="";render();
+                document.querySelector(".explore").scrollIntoView({behavior:"smooth"});
+            });article.append(date,button);
+        }
+        root.append(article);
+    }
+}
 function loadCategories() {
     options("category", unique(payload.boards.filter(b=>b.arena===$("arena").value).map(b=>b.category)), "overall");
     loadBoard();
@@ -78,7 +107,7 @@ $("csv").addEventListener("click",()=>{
         if(!arenas.length)throw new Error("Empty snapshot");
         options("arena",arenas,"text_style_control");
         const age=Date.now()-Date.parse(payload.retrieved_at);
-        $("freshness").textContent="Retrieved "+payload.retrieved_at+" · "+arenas.length+" arenas"+(age>86400000?" · Snapshot is over 24 hours old":"");
-        loadCategories();$("dashboard").hidden=false;
+        $("freshness").textContent="Retrieved "+payload.retrieved_at+" · Daily refresh · "+arenas.length+" arenas"+(age>86400000?" · Snapshot is over 24 hours old":"");
+        renderPicks();loadCategories();$("dashboard").hidden=false;
     }catch(e){$("freshness").textContent="Unable to load snapshot.";$("error").hidden=false;}
 })();

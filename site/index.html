@@ -11,8 +11,10 @@
 <body>
 <main>
 <header><div class="brand">SR <span>AI ENGINEERING / MODEL INTELLIGENCE</span></div><button id="theme" type="button">Toggle theme</button></header>
-<section class="hero"><p class="eyebrow">MODEL INTELLIGENCE</p><h1>AI Model Leaderboard</h1><p>Find the leading models for your task. Published Arena rankings, independently visualized.</p><p id="freshness" role="status" class="muted">Loading the latest published snapshot…</p></section>
+<section class="hero"><p class="eyebrow">MODEL INTELLIGENCE</p><h1>AI Model Leaderboard</h1><p>Which AI model should I use today? Start with the leading candidates for your application, then explore the full rankings.</p><p id="freshness" role="status" class="muted">Loading the latest published snapshot…</p></section>
 <section id="dashboard" hidden>
+<section class="recommendations"><div class="section-heading"><h2>Today’s model picks</h2><p class="muted">Benchmark-based shortlists, not universal winners. Open-weight picks require a recognized permissive license label; verify weight availability and terms. RAG picks use search factuality as a proxy, not measured RAG performance.</p></div><div id="picks" class="picks"></div></section>
+<section class="section-heading explore"><h2>Explore all rankings</h2><p class="muted">Choose a leaderboard, search models and compare scores.</p></section>
 <div class="filters">
 <label>Arena<select id="arena"></select></label><label>Category<select id="category"></select></label>
 <label>Organization<select id="org"></select></label><label>License<select id="license"></select></label>
