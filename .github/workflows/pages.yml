@@ -22,6 +22,12 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
       - run: python build_site.py
+      - name: Install browser test dependencies
+        if: github.event_name != 'schedule'
+        run: pip install 'playwright>=1.50,<2' && python -m playwright install --with-deps chromium
+      - name: Check mobile and desktop layouts
+        if: github.event_name != 'schedule'
+        run: python tests/browser_layout.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

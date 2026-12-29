@@ -13,8 +13,9 @@
 <header><div class="brand">SR <span>AI ENGINEERING / MODEL INTELLIGENCE</span></div><button id="theme" type="button">Toggle theme</button></header>
 <section class="hero"><p class="eyebrow">MODEL INTELLIGENCE</p><h1>AI Model Leaderboard</h1><p>Which AI model should I use today? Start with the leading candidates for your application, then explore the full rankings.</p><p id="freshness" role="status" class="muted">Loading the latest published snapshot…</p></section>
 <section id="dashboard" hidden>
-<section class="recommendations"><div class="section-heading"><h2>Today’s model picks</h2><p class="muted">Benchmark-based shortlists, not universal winners. Open-weight picks require a recognized permissive license label; verify weight availability and terms. RAG picks use search factuality as a proxy, not measured RAG performance.</p></div><div id="picks" class="picks"></div></section>
-<section class="section-heading explore"><h2>Explore all rankings</h2><p class="muted">Choose a leaderboard, search models and compare scores.</p></section>
+<nav class="quick-nav" aria-label="Dashboard navigation"><a href="#recommendations">Today’s picks</a><a href="#explore">Explore rankings</a><a href="#comparison">Compare models</a></nav>
+<section class="recommendations" id="recommendations"><div class="section-heading"><h2>Today’s model picks</h2><p class="muted">Benchmark-based shortlists, not universal winners. Open-weight picks require a recognized permissive license label; verify weight availability and terms. RAG picks use search factuality as a proxy, not measured RAG performance.</p></div><div id="picks" class="picks"></div></section>
+<section class="section-heading explore" id="explore"><h2>Explore all rankings</h2><p class="muted">Choose a leaderboard, search models and compare scores.</p></section>
 <div class="filters">
 <label>Arena<select id="arena"></select></label><label>Category<select id="category"></select></label>
 <label>Organization<select id="org"></select></label><label>License<select id="license"></select></label>
@@ -22,8 +23,8 @@
 </div>
 <div class="stats"><article><small>Highest published rank</small><strong id="winner"></strong><span id="winnerScore"></span></article><article><small>Ranked models</small><strong id="count"></strong><span>Before filters</span></article><article><small>Publisher update</small><strong id="date"></strong><span id="scoreType"></span></article></div>
 <section class="tablebox"><div class="tablehead"><div><h2>Rankings</h2><p id="summary" class="muted"></p></div><button id="csv">Export CSV</button></div>
-<div class="scroll"><table><thead><tr><th>Rank</th><th>Model</th><th>Organization</th><th>License</th><th>Score</th><th>Compare</th></tr></thead><tbody id="rows"></tbody></table></div></section>
-<section class="tablebox"><h2>Compare selected models</h2><p class="muted">Select up to five models in the table. Scores are comparable only within the selected board.</p><div id="compare"></div></section>
+<div class="scroll"><table aria-label="Model rankings" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Rank</th><th scope="col" role="columnheader">Model</th><th scope="col" role="columnheader">Organization</th><th scope="col" role="columnheader">License</th><th scope="col" role="columnheader">Score</th><th scope="col" role="columnheader">Compare</th></tr></thead><tbody id="rows" role="rowgroup"></tbody></table></div><p id="empty" class="muted" hidden>No models match your filters.</p></section>
+<section class="tablebox" id="comparison"><h2>Compare selected models</h2><p class="muted">Select up to five models from the rankings. Scores are comparable only within the selected board.</p><div id="compare"></div></section>
 </section>
 <p id="error" role="alert" hidden>Rankings are not available. Reload this page or visit the original Arena leaderboard.</p>
 <footer>Built by <a href="https://github.com/sasireddyvari">Sasi Reddyvari</a> · Data: <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">Arena Leaderboard Dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://arena.ai/leaderboard">Official rankings</a> · <a href="https://github.com/sasireddyvari/ai-model-leaderboard">Source code</a><p>Independent dashboard. Published ranks are preserved; scores across different methodologies are not interchangeable.</p></footer>
