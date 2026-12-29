@@ -33,6 +33,10 @@ def main():
                 assert page.locator("#shortlists article").count() == 2
                 assert page.locator("#shortlists").is_visible()
                 page.locator(".quick-nav [data-tab=rank-panel]").click()
+                assert page.locator("#arena optgroup").count() >= 5
+                assert page.locator("#category optgroup").count() >= 3
+                assert page.locator("#category option[value=overall]").inner_text() == "All Tasks"
+                assert page.locator("#org option[value=openai]").inner_text() == "OpenAI"
                 assert page.locator("#rows tr").count() <= 10
                 assert page.locator("#price-status").inner_text()
                 row = page.locator("#rows tr").first
@@ -48,7 +52,9 @@ def main():
                 assert name in page.locator("#compare").inner_text()
                 page.locator("#search").fill("no-such-model-zzzz-123")
                 assert page.locator("#empty").is_visible()
-                page.locator("#search").fill("")
+                page.locator("#reset-filters").click()
+                assert page.locator("#search").input_value() == ""
+                assert page.locator("#arena").input_value() == "text_style_control"
                 print(f"PASS {width}px: all ranking fields fit; search and comparison work")
                 page.close()
             browser.close()

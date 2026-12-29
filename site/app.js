@@ -2,8 +2,58 @@
 const $ = id => document.getElementById(id);
 let payload, board, filtered = [], selected = new Set(), limit=10;
 const unique = values => [...new Set(values)].sort();
-const names={text_style_control:"Text",text:"Text",agent_capability:"Agent capability",search_factuality:"Search factuality",document_style_control:"Document understanding",vision_style_control:"Vision",webdev:"Web coding",overall:"All tasks"};
-const label = text => names[text] || text.replaceAll("_", " ");
+const acronym={ai:"AI",api:"API",it:"IT",ocr:"OCR",html:"HTML",sql:"SQL",rag:"RAG",gpu:"GPU",llm:"LLM",mteb:"MTEB",bfcl:"BFCL",3d:"3D"};
+const names={
+    text_style_control:"Text (Style Controlled)",text:"Text (Standard)",text_factuality:"Text Factuality",
+    agent:"Agents (Standard)",agent_capability:"Agent Capability",agent_bash_recovery_steps:"Agent Recovery Steps (Bash)",
+    agent_bash_reliability:"Agent Reliability (Bash)",agent_praise_complaint:"Agent Feedback",
+    agent_steerability:"Agent Steerability",agent_task_outcome:"Agent Task Outcome",
+    agent_task_outcome_explicit:"Agent Explicit Task Outcome",agent_tool_efficiency:"Agent Tool Efficiency",
+    agent_tool_hallucination:"Agent Tool Hallucination",search:"Search (Standard)",search_style_control:"Search (Style Controlled)",
+    search_factuality:"Search Factuality",document:"Documents (Standard)",document_style_control:"Documents (Style Controlled)",
+    vision:"Vision (Standard)",vision_style_control:"Vision (Style Controlled)",webdev:"Web Development",
+    text_to_image:"Image Generation",image_edit:"Image Editing",text_to_video:"Video Generation",
+    image_to_video:"Image-to-Video",video_edit:"Video Editing",
+    overall:"All Tasks",exclude_ties:"Excluding Ties",expert:"Expert Tasks",hard_prompts:"Difficult Prompts",
+    hard_prompts_english:"Difficult Prompts (English)",longer_query:"Longer Queries",multi_turn:"Multi-turn Conversations",
+    non_english:"Non-English",chat:"Chat",code:"Code",work:"Work",math:"Mathematics",
+    industry_business_and_management_and_financial_operations:"Business, Management & Finance",
+    industry_entertainment_and_sports_and_media:"Entertainment, Sports & Media",
+    industry_legal_and_government:"Legal & Government",industry_life_and_physical_and_social_science:"Life, Physical & Social Sciences",
+    industry_mathematical:"Mathematical Sciences",industry_medicine_and_healthcare:"Medicine & Healthcare",
+    industry_software_and_it_services:"Software & IT Services",industry_writing_and_literature_and_language:"Writing, Literature & Language",
+    image_to_webdev:"Image-to-Web Development","webdev-html":"Web Development (HTML)","webdev-react":"Web Development (React)",
+    creative_writing_vision:"Visual Creative Writing",agentic:"Agentic",
+    multi_image_edit:"Multi-image Editing",multi_image_edit_agentic:"Agentic Multi-image Editing",
+    rating:"Rating",index_score:"Index Score",raw_score:"Raw Score"
+};
+const brands={openai:"OpenAI",google:"Google",anthropic:"Anthropic",deepseek:"DeepSeek",xai:"xAI","x-ai":"xAI",zai:"Z.ai","z-ai":"Z.ai",alibaba:"Alibaba",qwen:"Qwen",moonshot:"Moonshot AI",moonshotai:"Moonshot AI",meta:"Meta","meta-llama":"Meta",xiaomi:"Xiaomi",minimax:"MiniMax",mistral:"Mistral AI",mistralai:"Mistral AI",nvidia:"NVIDIA",ibm:"IBM",ai21:"AI21",baidu:"Baidu",tencent:"Tencent",bytedance:"ByteDance",meituan:"Meituan",allenai:"Allen Institute for AI",huggingface:"Hugging Face",stepfun:"StepFun",microsoft:"Microsoft",amazon:"Amazon",cohere:"Cohere","arcee-ai":"Arcee AI","prime-intellect":"Prime Intellect",unknown:"Unknown"};
+function titleCase(value){
+    return String(value).replace(/[_-]+/g," ").trim().split(/\s+/).map(word=>acronym[word.toLowerCase()]||word.charAt(0).toUpperCase()+word.slice(1).toLowerCase()).join(" ");
+}
+const label = value => names[value] || titleCase(value);
+const providerLabel = value => brands[String(value).toLowerCase()] || titleCase(value);
+function licenseLabel(value){
+    const normalized=String(value).trim().toLowerCase().replace(/[ _-]+/g,"");
+    if(normalized==="apache2.0"||normalized==="apache20"||normalized==="apache2")return "Apache 2.0";
+    if(normalized==="mit")return "MIT";
+    if(normalized==="modifiedmit")return "Modified MIT";
+    if(normalized==="proprietary")return "Proprietary";
+    if(normalized==="unknown")return "Unknown";
+    return String(value).trim();
+}
+const benchmarkGroups=[
+    ["Text & Reasoning",["text_style_control","text","text_factuality"]],
+    ["Agents & Tools",["agent_capability","agent","agent_task_outcome","agent_task_outcome_explicit","agent_tool_efficiency","agent_tool_hallucination","agent_steerability","agent_bash_reliability","agent_bash_recovery_steps","agent_praise_complaint"]],
+    ["Search & Documents",["search_style_control","search","search_factuality","document_style_control","document"]],
+    ["Coding",["webdev"]],
+    ["Vision & Media",["vision_style_control","vision","text_to_image","image_edit","text_to_video","image_to_video","video_edit"]]
+];
+const taskGroup = value => value==="overall"?"Summary":value.startsWith("industry_")?"Industries":
+    ["chinese","english","french","german","japanese","korean","non_english","polish","russian","spanish"].includes(value)?"Languages":"Capabilities";
+function filterLabel(id,value){return id==="org"||id==="price-provider"?providerLabel(value):id==="license"?licenseLabel(value):label(value);}
+function filterKey(id,value){return filterLabel(id,value).toLowerCase();}
+
 function showTab(id) {
     for(const panel of document.querySelectorAll(".panel"))panel.hidden=panel.id!==id;
     for(const button of document.querySelectorAll(".quick-nav button"))button.setAttribute("aria-pressed",String(button.dataset.tab===id));
@@ -20,10 +70,35 @@ function modelLinks(row) {
 }
 
 function options(id, items, preferred, all=false) {
-    const el=$(id); el.replaceChildren();
-    if (all) el.add(new Option("All", ""));
-    for (const item of items) el.add(new Option(label(item), item));
-    if (items.includes(preferred)) el.value=preferred;
+    const el=$(id);el.replaceChildren();
+    if(all)el.add(new Option("All",""));
+    const seen=new Set();
+    const sorted=items.slice().sort((a,b)=>filterLabel(id,a).localeCompare(filterLabel(id,b),"en",{sensitivity:"base",numeric:true}));
+    const append=(parent,item)=>{
+        // Keep distinct benchmark identifiers; consolidate equivalent display labels only for providers/licenses.
+        const key=id==="org"||id==="license"?filterKey(id,item):item;
+        if(seen.has(key))return;
+        seen.add(key);parent.append(new Option(filterLabel(id,item),item));
+    };
+    if(id==="arena"){
+        for(const [title,keys] of benchmarkGroups){
+            const group=document.createElement("optgroup");group.label=title;
+            for(const item of keys.filter(k=>items.includes(k)))append(group,item);
+            if(group.children.length)el.append(group);
+        }
+        const other=document.createElement("optgroup");other.label="Other Benchmarks";
+        for(const item of sorted.filter(k=>!seen.has(k)))append(other,item);
+        if(other.children.length)el.append(other);
+    }else if(id==="category"){
+        for(const title of ["Summary","Capabilities","Languages","Industries"]){
+            const group=document.createElement("optgroup");group.label=title;
+            for(const item of sorted.filter(k=>taskGroup(k)===title))append(group,item);
+            if(group.children.length)el.append(group);
+        }
+    }else{
+        for(const item of sorted)append(el,item);
+    }
+    if([...el.options].some(o=>o.value===preferred))el.value=preferred;
 }
 function position(rank,count) {
     return "#"+rank+" of "+count;
@@ -45,7 +120,7 @@ function renderPicks() {
         article.append(title,name);
         if(pick.model){
             const meta=document.createElement("span");meta.className="pick-meta";
-            meta.textContent=pick.model.organization+" · "+pick.model.license;
+            meta.textContent=providerLabel(pick.model.organization)+" · "+licenseLabel(pick.model.license);
             const rank=document.createElement("p");rank.className="pick-rank";
             rank.textContent=position(pick.model.rank,pick.board_count)+(pick.tied>1?" (tie)":"");
             article.append(meta,rank,scoreDetails(pick.model.score,pick.score_type));if(pick.id.endsWith("_open"))article.append(modelLinks(pick.model));
@@ -84,14 +159,14 @@ function loadBoard() {
 }
 function render() {
     const org=$("org").value, lic=$("license").value, group=$("group").value, q=$("search").value.toLowerCase();
-    filtered=board.rows.filter(r=>(!org||r.organization===org)&&(!lic||r.license===lic)&&(!group||(group==="downloadable"?Object.keys(r.availability||{}).length>0:group==="unverified"?["permissive","custom"].includes(r.license_group)&&!Object.keys(r.availability||{}).length:r.license_group===group))&&r.model_name.toLowerCase().includes(q));
+    filtered=board.rows.filter(r=>(!org||filterKey("org",r.organization)===filterKey("org",org))&&(!lic||filterKey("license",r.license)===filterKey("license",lic))&&(!group||(group==="downloadable"?Object.keys(r.availability||{}).length>0:group==="unverified"?["permissive","custom"].includes(r.license_group)&&!Object.keys(r.availability||{}).length:r.license_group===group))&&r.model_name.toLowerCase().includes(q));
     $("summary").textContent=filtered.length+" of "+board.rows.length+" models · "+label(board.arena)+" / "+label(board.category);
     $("rows").replaceChildren();
     $("empty").hidden=filtered.length!==0;
     $("more").hidden=filtered.length<=limit;
     for(const row of filtered.slice(0,limit)) {
         const tr=document.createElement("tr");tr.setAttribute("role","row");
-        const cells=[["Rank",row.rank],["Model",row.model_name],["Organization",row.organization],["License",row.license],["Position",position(row.rank,board.rows.length)]];
+        const cells=[["Rank",row.rank],["Model",row.model_name],["Provider",providerLabel(row.organization)],["License",licenseLabel(row.license)],["Position",position(row.rank,board.rows.length)]];
         for(const [label,value] of cells) {
             const td=document.createElement("td");td.dataset.label=label;td.setAttribute("role","cell");td.textContent=value;if(label==="Position")td.append(scoreDetails(row.score,board.score_type));tr.append(td);
         }
@@ -120,6 +195,7 @@ function compare() {
 }
 $("arena").addEventListener("change",loadCategories);
 $("category").addEventListener("change",loadBoard);
+$("reset-filters").addEventListener("click",()=>{$("arena").value=[...$("arena").options].some(o=>o.value==="text_style_control")?"text_style_control":$("arena").options[0].value;$("search").value="";loadCategories();});
 for(const id of ["org","license","group","search"])$(id).addEventListener(id==="search"?"input":"change",()=>{limit=10;render();});
 $("more").addEventListener("click",()=>{limit+=25;render();});
 $("theme").addEventListener("click",()=>{
@@ -151,7 +227,7 @@ function renderShortlists(){
         if(!rows.length)col.append(element("p","No matching models in the checked data.","muted"));
         for(const r of rows){
             const item=document.createElement("div");item.className="short-row";
-            item.append(element("strong",r.model_name),element("small",position(r.rank,b.rows.length)+" · "+r.license),modelLinks(r));col.append(item);
+            item.append(element("strong",r.model_name),element("small",position(r.rank,b.rows.length)+" · "+licenseLabel(r.license)),modelLinks(r));col.append(item);
         }
         if(b)col.append(element("small",label(b.arena)+" · "+b.rows[0].published));root.append(col);
     }
