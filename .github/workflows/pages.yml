@@ -21,6 +21,8 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
+      - name: Check JavaScript syntax
+        run: node --check site/app.js
       - run: python build_site.py
       - name: Install browser test dependencies
         if: github.event_name != 'schedule'

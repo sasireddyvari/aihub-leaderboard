@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 let payload, board, filtered = [], selected = new Set(), limit=10;
 const unique = values => [...new Set(values)].sort();
-const acronym={ai:"AI",api:"API",it:"IT",ocr:"OCR",html:"HTML",sql:"SQL",rag:"RAG",gpu:"GPU",llm:"LLM",mteb:"MTEB",bfcl:"BFCL",3d:"3D"};
+const acronym={ai:"AI",api:"API",it:"IT",ocr:"OCR",html:"HTML",sql:"SQL",rag:"RAG",gpu:"GPU",llm:"LLM",mteb:"MTEB",bfcl:"BFCL","3d":"3D"};
 const names={
     text_style_control:"Text (Style Controlled)",text:"Text (Standard)",text_factuality:"Text Factuality",
     agent:"Agents (Standard)",agent_capability:"Agent Capability",agent_bash_recovery_steps:"Agent Recovery Steps (Bash)",
@@ -325,5 +325,5 @@ function setupTools(){
         options("arena",arenas,"text_style_control");
         $("freshness").textContent="Refresh date: "+payload.retrieved_at.slice(0,10);
         renderPicks();setupIntelligence();loadCategories();$("dashboard").hidden=false;
-    }catch(e){$("freshness").textContent="Unable to load snapshot.";$("error").hidden=false;}
+    }catch(e){console.error("Dashboard initialization failed",e);$("freshness").textContent="Unable to load snapshot.";$("error").hidden=false;}
 })();

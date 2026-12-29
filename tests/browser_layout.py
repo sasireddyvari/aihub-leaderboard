@@ -18,7 +18,11 @@ def main():
             browser = p.chromium.launch()
             for width in (320, 360, 390, 430, 768, 1024, 1440):
                 page = browser.new_page(viewport={"width": width, "height": 850})
+                page.on("pageerror", lambda exc: print(f"Browser error: {exc}", flush=True))
+                page.on("console", lambda msg: print(f"Browser console: {msg.text}", flush=True) if msg.type == "error" else None)
                 page.goto(url)
+                assert page.title() == "AI Hub Leaderboard | Sasi Reddyvari"
+                assert page.locator("h1").inner_text() == "AI Hub Leaderboard"
                 page.locator("#dashboard").wait_for(state="visible", timeout=30_000)
                 assert page.locator("#picks .pick").count() == 6
                 assert page.locator("#freshness").inner_text().startswith("Refresh date: 20")
