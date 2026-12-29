@@ -1,61 +1,101 @@
-"""Decision cards derived from published ranks, not a separate benchmark."""
+"""Rank within a published board; never blend incompatible benchmark scores."""
 import re
 
 
 def license_group(value):
-    # Only explicit, familiar permissive licenses are classified automatically.
-    # A license label alone does not establish open-source AI compliance.
     name = re.sub(r'[^a-z0-9]', '', str(value).lower())
     if name in {'mit', 'mitlicense', 'apache20', 'apache2', 'apachelicense20',
                 'bsd2clause', 'bsd3clause', 'isc'}:
         return 'permissive'
     if name == 'proprietary':
         return 'proprietary'
+    if (name in {'modifiedmit', 'gemma', 'gemmalicense', 'deepseek', 'deepseeklicense',
+                 'openmdw11', 'nvidiaopenmodel', 'nvidiaopen', 'minimaxcommunitylicense'}
+            or name.startswith(('llama', 'mistralecosystemopenweight', 'kimik'))):
+        return 'custom'
     return 'other'
 
 
+TEXT = ('text_style_control', 'text')
 AGENT = ('agent_capability', 'agent')
 RAG = ('search_factuality',)
-TEXT = ('text_style_control', 'text')
+DOCUMENT = ('document_style_control', 'document')
 SPECS = (
-    ('agent', 'Best for agentic AI', AGENT, None,
-     'Highest published overall agent rank. A starting point for multi-step workflows and tool use; test your own tools and failure cases.'),
-    ('agent_open', 'Open-weight agent pick', AGENT, 'permissive',
-     'Highest-ranked agent candidate with a recognized permissive license label. Check weight availability, serving requirements and tool support.'),
-    ('rag_open', 'Open-weight RAG pick', RAG, 'permissive',
-     'Highest-ranked permissively licensed model on search factuality, a proxy for evidence-based answering. Validate retrieval, faithfulness and citations on your documents.'),
-    ('agent_closed', 'Proprietary agent pick', AGENT, 'proprietary',
-     'Highest-ranked proprietary candidate on the overall agent board. Consider hosted API access, tool reliability, cost and data policy.'),
-    ('rag_closed', 'Proprietary RAG pick', RAG, 'proprietary',
-     'Highest-ranked proprietary model on search factuality. This is a shortlist for grounded Q&A, not an end-to-end RAG benchmark.'),
-    ('general', 'Best for general AI', TEXT, None,
-     'Highest published overall text rank, useful for general language tasks. Check latency, price and domain-specific quality.'),
-    ('coding', 'Best for coding', ('webdev',), None,
-     'Highest published overall web development rank. Useful for coding shortlists; evaluate your own languages and repositories.'),
-    ('vision', 'Best for visual understanding', ('vision_style_control', 'vision'), None,
-     'Highest published overall vision rank. Test on your own images and document layouts before deployment.'),
+    ('general', 'Best general-purpose model', TEXT, None),
+    ('general_open', 'Best permissively licensed text model', TEXT, 'permissive'),
+    ('general_closed', 'Best proprietary text model', TEXT, 'proprietary'),
+    ('agent', 'Best agentic AI model', AGENT, None),
+    ('agent_open', 'Best permissively licensed agent', AGENT, 'permissive'),
+    ('agent_closed', 'Best proprietary agent', AGENT, 'proprietary'),
+    ('rag', 'Best RAG candidate', RAG, None),
+    ('rag_open', 'Best permissively licensed RAG candidate', RAG, 'permissive'),
+    ('rag_closed', 'Best proprietary RAG candidate', RAG, 'proprietary'),
+    ('coding', 'Best web coding model', ('webdev',), None),
+    ('vision', 'Best visual understanding model', ('vision_style_control', 'vision'), None),
+    ('document', 'Best document understanding model', DOCUMENT, None),
 )
 
 
+def select_board(boards, arenas):
+    return next((b for a in arenas for b in boards
+                 if b['arena'] == a and b['category'] == 'overall'), None)
+
+
+def eligible(board, group=None):
+    return sorted((r for r in board['rows'] if group is None
+                   or license_group(r['license']) == group),
+                  key=lambda r: (r['rank'], r['model_name'])) if board else []
+
+
 def recommendations(boards):
-    by_key = {(b['arena'], b['category']): b for b in boards}
     cards = []
-    for key, title, arenas, group, reason in SPECS:
-        board = next((by_key[(arena, 'overall')] for arena in arenas
-                      if (arena, 'overall') in by_key), None)
-        card = {'id': key, 'title': title, 'reason': reason, 'model': None}
+    for key, title, arenas, group in SPECS:
+        board = select_board(boards, arenas)
+        rows = eligible(board, group)
+        fallback = False
+        # A document benchmark is only a secondary proxy, not a measured RAG score.
+        if not rows and key == 'rag_open':
+            document = select_board(boards, DOCUMENT)
+            candidates = eligible(document, group)
+            if candidates:
+                board, rows, fallback = document, candidates, True
+        reason = ('Leading published text preference rank; test on your domain.'
+                  if arenas == TEXT else
+                  'Leading published agent capability rank; validate tools and failure recovery.'
+                  if arenas == AGENT else
+                  'Search factuality is a proxy for grounded answers, not end-to-end RAG.'
+                  if arenas == RAG else
+                  'Leading published rank for this capability; test your own workload.')
+        if fallback:
+            reason = 'No permissively licensed search-factuality candidate. Document understanding is a fallback shortlist only; evaluate RAG faithfulness and retrieval separately.'
+        if group == 'permissive':
+            reason += ' Verify downloadable weights and serving requirements.'
+        if group == 'proprietary':
+            reason += ' Check API access, pricing and data policy.'
+        card = {'id': key, 'title': title, 'reason': reason, 'model': None,
+                'group': 'General AI' if arenas == TEXT else 'Agentic AI' if arenas == AGENT else
+                'RAG & grounding' if arenas == RAG else 'Specialized tasks',
+                'fallback': fallback}
         if board:
-            rows = [r for r in board['rows']
-                    if group is None or license_group(r['license']) == group]
-            card.update(arena=board['arena'], category=board['category'],
-                        score_type=board['score_type'])
-            if rows:
-                best = min(rows, key=lambda r: (r['rank'], r['model_name']))
-                card['model'] = best
-                card['tied'] = sum(r['rank'] == best['rank'] for r in rows)
-            else:
-                card['reason'] = 'No matching licensed candidate in this published board. Unknown and custom licenses are not assumed to be open.'
+            card.update(arena=board['arena'], category=board['category'], score_type=board['score_type'])
+        if rows:
+            card['model'] = rows[0]
+            card['tied'] = sum(r['rank'] == rows[0]['rank'] for r in rows)
         else:
-            card['reason'] = 'No overall leaderboard for this capability in the current source snapshot.'
+            card['reason'] = 'No matching candidate in the available published benchmark; no substitute score is assumed.'
         cards.append(card)
     return cards
+
+
+def classify(boards):
+    inventory = []
+    for board in boards:
+        counts = {}
+        for row in board['rows']:
+            group = license_group(row['license'])
+            row['license_group'] = group
+            counts[group] = counts.get(group, 0) + 1
+        inventory.append({'arena': board['arena'], 'category': board['category'],
+                          'rows': len(board['rows']), 'licenses': counts,
+                          'published': board['rows'][0]['published']})
+    return inventory

@@ -44,3 +44,15 @@ def test_agent_fallback_and_ties():
         board('agent', [row('B', 1, 'MIT'), row('A', 1, 'MIT')])])}
     assert cards['agent_open']['model']['model_name'] == 'A'
     assert cards['agent_open']['tied'] == 2
+
+def test_classification_and_document_fallback():
+    from recommendations import classify
+    boards = [board('text_style_control', [row('A', 1, 'MIT'), row('B', 2, 'Modified MIT')]),
+              board('search_factuality', [row('closed', 1, 'Proprietary')]),
+              board('document_style_control', [row('open', 3, 'Apache 2.0')])]
+    inventory = classify(boards)
+    assert inventory[0]['licenses'] == {'permissive': 1, 'custom': 1}
+    cards = {c['id']: c for c in recommendations(boards)}
+    assert cards['general_open']['model']['model_name'] == 'A'
+    assert cards['rag_open']['model']['model_name'] == 'open'
+    assert cards['rag_open']['fallback']

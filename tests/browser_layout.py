@@ -20,6 +20,10 @@ def main():
                 page = browser.new_page(viewport={"width": width, "height": 850})
                 page.goto(url)
                 page.locator("#dashboard").wait_for(state="visible", timeout=30_000)
+                assert page.locator("#picks .pick").count() == 12
+                assert page.locator("#shortlists article").count() == 3
+                assert page.locator("#rows tr").count() <= 10
+                assert page.locator("#price-status").inner_text()
                 row = page.locator("#rows tr").first
                 row.wait_for()
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), f"Page overflow at {width}"
