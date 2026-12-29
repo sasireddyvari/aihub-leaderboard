@@ -1,2 +1,44 @@
-# ai-model-leaderboard
-Dynamic AI model leaderboard with automatically refreshed benchmark rankings, model comparisons, historical trends and interactive visualization.
+# AI Model Leaderboard
+
+A lightweight Streamlit dashboard for published AI model rankings. Discover the leading models by capability, compare scores, filter by organization and license, and explore historical results without maintaining hardcoded model rankings.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Arena public dataset] --> B[Hugging Face revision and file discovery]
+    B --> C[Normalize published scores and ranks]
+    C --> D[Hourly Streamlit cache]
+    D --> E[Interactive leaderboard and CSV]
+```
+
+## Implemented capabilities
+
+- Integrated the public Arena dataset with dynamic discovery of available leaderboards and immutable source revisions.
+- Implemented category-specific rankings using the publisher's original rank and score fields, including rating, score and index_score schemas.
+- Developed organization, license and model-name filters, comparisons, historical score charts and CSV export.
+- Added published-date and retrieval-time indicators, hourly cache expiry and manual refresh.
+- Established schema and ranking tests and CI validation.
+
+## Run
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Open the URL printed by Streamlit. No model API key or GPU is required. Internet access to Hugging Face is needed. Select an arena and category to see the highest published rank. License filters use the publisher's labels; verify model license terms before deployment. Historical data is loaded only on request and may be larger than the latest snapshot.
+
+## Testing
+
+```bash
+python -m pytest -q
+```
+
+The unit tests use synthetic rows to verify schema handling and category/date isolation. Live source availability depends on Hugging Face and Arena publication. No automatic background scheduler or persistent snapshot storage is needed for this on-demand dashboard.
+
+## Data attribution
+
+Source: [Arena Leaderboard Dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset), published by Arena under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The dashboard filters and visualizes the published data; it does not conduct independent model evaluations. See [Arena](https://arena.ai/leaderboard) for methodology and official rankings. Different benchmark scores are not interchangeable and historical methodology changes can affect comparisons.
