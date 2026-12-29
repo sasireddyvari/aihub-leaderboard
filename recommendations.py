@@ -21,18 +21,12 @@ AGENT = ('agent_capability', 'agent')
 RAG = ('search_factuality',)
 DOCUMENT = ('document_style_control', 'document')
 SPECS = (
-    ('general', 'Best general-purpose model', TEXT, None),
-    ('general_open', 'Best permissively licensed text model', TEXT, 'permissive'),
-    ('general_closed', 'Best proprietary text model', TEXT, 'proprietary'),
-    ('agent', 'Best agentic AI model', AGENT, None),
-    ('agent_open', 'Best permissively licensed agent', AGENT, 'permissive'),
-    ('agent_closed', 'Best proprietary agent', AGENT, 'proprietary'),
-    ('rag', 'Best RAG candidate', RAG, None),
-    ('rag_open', 'Best permissively licensed RAG candidate', RAG, 'permissive'),
-    ('rag_closed', 'Best proprietary RAG candidate', RAG, 'proprietary'),
-    ('coding', 'Best web coding model', ('webdev',), None),
-    ('vision', 'Best visual understanding model', ('vision_style_control', 'vision'), None),
-    ('document', 'Best document understanding model', DOCUMENT, None),
+    ('general_closed', 'General AI · Hosted', TEXT, 'proprietary'),
+    ('general_open', 'General AI · Self-host', TEXT, 'downloadable'),
+    ('agent_closed', 'Agents · Hosted', AGENT, 'proprietary'),
+    ('agent_open', 'Agents · Self-host', AGENT, 'downloadable'),
+    ('rag_closed', 'RAG · Hosted', RAG, 'proprietary'),
+    ('rag_open', 'RAG · Self-host', RAG, 'downloadable'),
 )
 
 
@@ -43,6 +37,7 @@ def select_board(boards, arenas):
 
 def eligible(board, group=None):
     return sorted((r for r in board['rows'] if group is None
+                   or (group == 'downloadable' and bool(r.get('availability')) and license_group(r['license']) in ('permissive','custom'))
                    or license_group(r['license']) == group),
                   key=lambda r: (r['rank'], r['model_name'])) if board else []
 
@@ -59,19 +54,19 @@ def recommendations(boards):
             candidates = eligible(document, group)
             if candidates:
                 board, rows, fallback = document, candidates, True
-        reason = ('Leading published text preference rank; test on your domain.'
+        reason = ('Strongest eligible text rank.'
                   if arenas == TEXT else
-                  'Leading published agent capability rank; validate tools and failure recovery.'
+                  'Strongest eligible agent rank.'
                   if arenas == AGENT else
-                  'Search factuality is a proxy for grounded answers, not end-to-end RAG.'
+                  'Search factuality proxy for grounded answers.'
                   if arenas == RAG else
                   'Leading published rank for this capability; test your own workload.')
         if fallback:
-            reason = 'No permissively licensed search-factuality candidate. Document understanding is a fallback shortlist only; evaluate RAG faithfulness and retrieval separately.'
-        if group == 'permissive':
-            reason += ' Verify downloadable weights and serving requirements.'
+            reason = 'Document understanding proxy; no verified downloadable search-factuality pick.'
+        if group == 'downloadable':
+            reason += ' Model-family weights found; check hardware and terms.'
         if group == 'proprietary':
-            reason += ' Check API access, pricing and data policy.'
+            reason += ' Check API access and cost.'
         card = {'id': key, 'title': title, 'reason': reason, 'model': None,
                 'group': 'General AI' if arenas == TEXT else 'Agentic AI' if arenas == AGENT else
                 'RAG & grounding' if arenas == RAG else 'Specialized tasks',
@@ -82,7 +77,7 @@ def recommendations(boards):
             card['model'] = rows[0]
             card['tied'] = sum(r['rank'] == rows[0]['rank'] for r in rows)
         else:
-            card['reason'] = 'No matching candidate in the available published benchmark; no substitute score is assumed.'
+            card['reason'] = 'No verified candidate in the checked models.'
         cards.append(card)
     return cards
 

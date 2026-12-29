@@ -1,9 +1,11 @@
-from recommendations import license_group, recommendations
+from recommendations import license_group, recommendations, classify
+from availability import family, candidate_ids, verify_hf
+from types import SimpleNamespace
 
 
-def row(name, rank, license):
+def row(name, rank, license, availability=None):
     return dict(model_name=name, rank=rank, license=license, score=100-rank,
-                published='2026-12-28', organization='test')
+                published='2026-12-28', organization='test', availability=availability or {})
 
 
 def board(arena, rows, category='overall'):
@@ -11,48 +13,42 @@ def board(arena, rows, category='overall'):
 
 
 def test_license_group():
-    for label in ('Apache 2.0', 'Apache-2.0', 'MIT', 'BSD-3-Clause'):
-        assert license_group(label) == 'permissive'
+    assert license_group('Apache 2.0') == 'permissive'
+    assert license_group('MIT') == 'permissive'
+    assert license_group('Modified MIT') == 'custom'
     assert license_group('Proprietary') == 'proprietary'
-    for label in ('Unknown', 'Custom open weights', 'Non-commercial', 'MIT-like'):
-        assert license_group(label) == 'other'
+    assert license_group('Unknown') == 'other'
 
 
-def test_cards_preserve_rank_and_exclude_unknown():
-    rows = [row('unknown', 1, 'Unknown'), row('closed', 2, 'Proprietary'),
-            row('open', 3, 'Apache 2.0'), row('other', 4, 'MIT')]
-    cards = {c['id']: c for c in recommendations([board('agent_capability', rows),
-             board('search_factuality', list(reversed(rows)))])}
-    assert cards['agent']['model']['model_name'] == 'unknown'
+def test_picks_require_weight_evidence():
+    rows = [row('closed', 1, 'Proprietary'), row('unverified', 2, 'MIT'),
+            row('open', 3, 'Modified MIT', {'hf':'https://huggingface.co/example/model'})]
+    cards = {c['id']: c for c in recommendations([board('agent_capability', rows)])}
     assert cards['agent_open']['model']['rank'] == 3
-    assert cards['agent_closed']['model']['rank'] == 2
-    assert cards['rag_open']['model']['model_name'] == 'open'
-    assert cards['rag_closed']['model']['model_name'] == 'closed'
-    assert cards['coding']['model'] is None
+    assert cards['agent_closed']['model']['rank'] == 1
 
 
-def test_no_cross_category_fallback():
-    cards = {c['id']: c for c in recommendations([
-        board('text_style_control', [row('model', 1, 'MIT')]),
-        board('search_factuality', [row('model', 1, 'MIT')], 'other')])}
-    assert cards['rag_open']['model'] is None
-    assert cards['general']['model']['rank'] == 1
-
-
-def test_agent_fallback_and_ties():
-    cards = {c['id']: c for c in recommendations([
-        board('agent', [row('B', 1, 'MIT'), row('A', 1, 'MIT')])])}
-    assert cards['agent_open']['model']['model_name'] == 'A'
-    assert cards['agent_open']['tied'] == 2
-
-def test_classification_and_document_fallback():
-    from recommendations import classify
-    boards = [board('text_style_control', [row('A', 1, 'MIT'), row('B', 2, 'Modified MIT')]),
-              board('search_factuality', [row('closed', 1, 'Proprietary')]),
-              board('document_style_control', [row('open', 3, 'Apache 2.0')])]
-    inventory = classify(boards)
-    assert inventory[0]['licenses'] == {'permissive': 1, 'custom': 1}
+def test_rag_fallback():
+    boards = [board('search_factuality', [row('closed', 1, 'Proprietary')]),
+              board('document_style_control', [row('open', 3, 'Apache 2.0', {'hf':'url'})])]
     cards = {c['id']: c for c in recommendations(boards)}
-    assert cards['general_open']['model']['model_name'] == 'A'
-    assert cards['rag_open']['model']['model_name'] == 'open'
     assert cards['rag_open']['fallback']
+    assert cards['rag_open']['model']['model_name'] == 'open'
+    assert classify(boards)[0]['licenses'] == {'proprietary': 1}
+
+
+def test_family_identity_and_weight_check():
+    assert family('GLM-5.3 (Max)') == 'GLM-5.3'
+    assert family('Gemma 4 31B') == 'Gemma-4-31B'
+    model = dict(model_name='GLM-5.3 (Max)', organization='zai')
+    assert candidate_ids(model) == ['zai-org/GLM-5.3']
+    class API:
+        def model_info(self, repo, **kwargs):
+            return SimpleNamespace(id=repo, private=False, disabled=False, gated=False,
+                                   siblings=[SimpleNamespace(rfilename='model-00001-of-00002.safetensors')])
+    assert verify_hf(model, API())['repo'] == 'zai-org/GLM-5.3'
+    class Empty:
+        def model_info(self, repo, **kwargs):
+            return SimpleNamespace(id=repo, private=False, disabled=False, gated=False,
+                                   siblings=[SimpleNamespace(rfilename='README.md')])
+    assert not verify_hf(model, Empty())

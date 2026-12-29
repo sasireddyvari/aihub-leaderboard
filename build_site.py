@@ -8,6 +8,7 @@ from leaderboard import catalog, read_board, latest_category, fetched_at
 
 from recommendations import recommendations, classify, select_board, TEXT
 from pricing import load_prices
+from availability import enrich
 
 ROOT = Path(__file__).resolve().parent
 
@@ -28,10 +29,11 @@ def build(output=ROOT / "_site"):
     if not boards:
         raise RuntimeError("No validated leaderboards")
     inventory = classify(boards)
+    availability = enrich(boards)
     text = select_board(boards, TEXT)
     prices = load_prices(text['rows'] if text else [])
     payload = {"revision": revision, "retrieved_at": fetched_at(), "boards": boards,
-               "recommendations": recommendations(boards), "inventory": inventory, "prices": prices}
+               "recommendations": recommendations(boards), "inventory": inventory, "prices": prices, "availability": availability}
     for info in inventory:
         print(f"Inventory {info['arena']}/{info['category']}: {info['rows']} rows {info['licenses']}")
     output.mkdir(parents=True, exist_ok=True)

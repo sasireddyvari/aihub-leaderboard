@@ -2,7 +2,23 @@
 const $ = id => document.getElementById(id);
 let payload, board, filtered = [], selected = new Set(), limit=10;
 const unique = values => [...new Set(values)].sort();
-const label = text => text.replaceAll("_", " ");
+const names={text_style_control:"Text",text:"Text",agent_capability:"Agent capability",search_factuality:"Search factuality",document_style_control:"Document understanding",vision_style_control:"Vision",webdev:"Web coding",overall:"All tasks"};
+const label = text => names[text] || text.replaceAll("_", " ");
+function showTab(id) {
+    for(const panel of document.querySelectorAll(".panel"))panel.hidden=panel.id!==id;
+    for(const button of document.querySelectorAll(".quick-nav button"))button.setAttribute("aria-pressed",String(button.dataset.tab===id));
+}
+document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>showTab(button.dataset.tab)));
+function modelLinks(row) {
+    const el=document.createElement("div");el.className="model-links";
+    const a=row.availability||{};
+    for(const [key,title] of [["hf",a.gated?"Hugging Face · access required":"Hugging Face"],["ollama","Ollama · local"]]){
+        if(!a[key])continue;
+        const link=element("a",title);link.href=a[key];link.target="_blank";link.rel="noopener noreferrer";el.append(link);
+    }
+    return el;
+}
+
 function options(id, items, preferred, all=false) {
     const el=$(id); el.replaceChildren();
     if (all) el.add(new Option("All", ""));
@@ -13,9 +29,9 @@ function renderPicks() {
     const root=$("picks");root.replaceChildren();
     let currentGroup="", groupRoot;
     for(const pick of payload.recommendations || []) {
-        if(pick.group!==currentGroup){currentGroup=pick.group;root.append(element("h3",currentGroup,"pick-group"));groupRoot=document.createElement("div");groupRoot.className="picks";root.append(groupRoot); }
+        if(pick.group!==currentGroup){currentGroup=pick.group;const section=document.createElement("section");section.className="task-group";section.append(element("h3",currentGroup,"pick-group"));groupRoot=document.createElement("div");groupRoot.className="picks";section.append(groupRoot);root.append(section); }
         const article=document.createElement("article");article.className="pick";
-        const title=document.createElement("h3");title.textContent=pick.title;
+        const title=document.createElement("h3");title.textContent=pick.id.endsWith("_open")?"Downloadable":"Hosted API";
         const name=document.createElement("strong");name.className="pick-model";
         name.textContent=pick.model?pick.model.model_name:"No verified pick";
         article.append(title,name);
@@ -23,18 +39,18 @@ function renderPicks() {
             const meta=document.createElement("span");meta.className="pick-meta";
             meta.textContent=pick.model.organization+" · "+pick.model.license;
             const rank=document.createElement("p");rank.className="pick-rank";
-            rank.textContent="Published rank #"+pick.model.rank+(pick.tied>1?" (tie)":"")+" · "+pick.model.score.toFixed(2)+" "+label(pick.score_type);
-            article.append(meta,rank);
+            rank.textContent="#"+pick.model.rank+(pick.tied>1?" (tie)":"")+" · "+pick.model.score.toFixed(2);
+            article.append(meta,rank);if(pick.id.endsWith("_open"))article.append(modelLinks(pick.model));
         }
         const reason=document.createElement("p");reason.className="pick-reason";reason.textContent=pick.reason;article.append(reason);
         if(pick.model){
-            const date=document.createElement("small");date.textContent="Source: "+label(pick.arena)+" / "+pick.category+" · "+pick.model.published;
-            const button=document.createElement("button");button.type="button";button.textContent="See rankings";
+            const date=document.createElement("small");date.textContent=label(pick.arena)+" · "+pick.model.published;
+            const button=document.createElement("button");button.type="button";button.textContent="Rankings";
             button.addEventListener("click",()=>{
-                $("arena").value=pick.arena;loadCategories();
+                showTab("rank-panel");$("arena").value=pick.arena;loadCategories();
                 $("category").value=pick.category;loadBoard();
                 $("search").value="";render();
-                document.querySelector(".explore").scrollIntoView({behavior:"smooth"});
+                document.querySelector(".explore").scrollIntoView({behavior:"auto"});
             });article.append(date,button);
         }
         groupRoot.append(article);
@@ -60,7 +76,7 @@ function loadBoard() {
 }
 function render() {
     const org=$("org").value, lic=$("license").value, group=$("group").value, q=$("search").value.toLowerCase();
-    filtered=board.rows.filter(r=>(!org||r.organization===org)&&(!lic||r.license===lic)&&(!group||r.license_group===group)&&r.model_name.toLowerCase().includes(q));
+    filtered=board.rows.filter(r=>(!org||r.organization===org)&&(!lic||r.license===lic)&&(!group||(group==="downloadable"?Object.keys(r.availability||{}).length>0:group==="unverified"?["permissive","custom"].includes(r.license_group)&&!Object.keys(r.availability||{}).length:r.license_group===group))&&r.model_name.toLowerCase().includes(q));
     $("summary").textContent=filtered.length+" of "+board.rows.length+" models · "+label(board.arena)+" / "+label(board.category);
     $("rows").replaceChildren();
     $("empty").hidden=filtered.length!==0;
@@ -115,25 +131,26 @@ function element(tag, text, cls) {
 }
 function renderShortlists(){
     const aliases={text:["text_style_control","text"],agent:["agent_capability","agent"],rag:["search_factuality"],document:["document_style_control","document"]};
-    const current=aliases[$("shortlist-board").value];
-    const b=current.map(a=>payload.boards.find(b=>b.arena===a&&b.category==="overall")).find(Boolean);
+    const b=aliases[$("shortlist-board").value].map(a=>payload.boards.find(b=>b.arena===a&&b.category==="overall")).find(Boolean);
     const root=$("shortlists");root.replaceChildren();
-    for(const [group,title] of [["permissive","Permissive license"],["custom","Custom-license candidates"],["proprietary","Proprietary"]]){
+    const groups=[
+        ["Downloadable weights",r=>Object.keys(r.availability||{}).length>0],
+        ["Open candidates · not verified",r=>["permissive","custom"].includes(r.license_group)&&!Object.keys(r.availability||{}).length]
+    ];
+    for(const [title,filter] of groups){
         const col=document.createElement("article");col.append(element("h3",title));
-        const rows=b?b.rows.filter(r=>r.license_group===group).slice(0,5):[];
-        if(!rows.length)col.append(element("p","No matching published rows.","muted"));
+        const rows=b?b.rows.filter(filter).slice(0,10):[];
+        if(!rows.length)col.append(element("p","No matching models in the checked data.","muted"));
         for(const r of rows){
             const item=document.createElement("div");item.className="short-row";
-            item.append(element("strong",r.model_name),element("small","#"+r.rank+" · "+r.score.toFixed(2)+" · "+r.license));
-            col.append(item);
+            item.append(element("strong",r.model_name),element("small","#"+r.rank+" · "+r.score.toFixed(2)+" · "+r.license),modelLinks(r));col.append(item);
         }
-        if(b)col.append(element("small",label(b.arena)+" · "+b.rows[0].published));
-        root.append(col);
+        if(b)col.append(element("small",label(b.arena)+" · "+b.rows[0].published));root.append(col);
     }
 }
 function renderPrices(){
     const source=payload.prices||{rows:[]};
-    $("price-status").textContent=source.retrieved_at?"Price catalog retrieved "+source.retrieved_at:"Price catalog unavailable; no estimates generated.";
+    $("price-status").textContent=source.retrieved_at?"Prices: "+source.retrieved_at.slice(0,10):"Price catalog unavailable; no estimates generated.";
     const provider=$("price-provider").value, input=Number($("input-tokens").value), output=Number($("output-tokens").value), budget=Number($("budget").value);
     const root=$("price-picks");root.replaceChildren();
     if(![input,output,budget].every(v=>Number.isFinite(v)&&v>=0&&v<=1000000)){root.append(element("p","Enter values from 0 to 1,000,000."));return;}
@@ -170,8 +187,7 @@ function setupIntelligence(){
         const arenas=unique(payload.boards.map(b=>b.arena));
         if(!arenas.length)throw new Error("Empty snapshot");
         options("arena",arenas,"text_style_control");
-        const age=Date.now()-Date.parse(payload.retrieved_at);
-        $("freshness").textContent="Retrieved "+payload.retrieved_at+" · Daily refresh · "+arenas.length+" arenas"+(age>86400000?" · Snapshot is over 24 hours old":"");
+        $("freshness").textContent="Refresh date: "+payload.retrieved_at.slice(0,10);
         renderPicks();setupIntelligence();loadCategories();$("dashboard").hidden=false;
     }catch(e){$("freshness").textContent="Unable to load snapshot.";$("error").hidden=false;}
 })();

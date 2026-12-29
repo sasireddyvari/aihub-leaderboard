@@ -20,8 +20,13 @@ def main():
                 page = browser.new_page(viewport={"width": width, "height": 850})
                 page.goto(url)
                 page.locator("#dashboard").wait_for(state="visible", timeout=30_000)
-                assert page.locator("#picks .pick").count() == 12
-                assert page.locator("#shortlists article").count() == 3
+                assert page.locator("#picks .pick").count() == 6
+                assert page.locator("#freshness").inner_text().startswith("Refresh date: 20")
+                assert page.locator("#rank-panel").is_hidden()
+                page.locator(".quick-nav [data-tab=open-models]").click()
+                assert page.locator("#shortlists article").count() == 2
+                assert page.locator("#shortlists").is_visible()
+                page.locator(".quick-nav [data-tab=rank-panel]").click()
                 assert page.locator("#rows tr").count() <= 10
                 assert page.locator("#price-status").inner_text()
                 row = page.locator("#rows tr").first
