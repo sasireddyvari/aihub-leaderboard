@@ -2,8 +2,8 @@ import streamlit as st
 
 from leaderboard import SOURCE, catalog, fetched_at, latest_category, read_board
 
-st.set_page_config(page_title="AI Model Leaderboard", layout="wide")
-st.title("AI Model Leaderboard")
+st.set_page_config(page_title="AI Hub Leaderboard", layout="wide")
+st.title("AI Hub Leaderboard")
 st.caption("Published Arena rankings · choose a capability rather than a universal winner")
 
 

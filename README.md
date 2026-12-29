@@ -1,4 +1,4 @@
-# AI Model Leaderboard
+# AI Hub Leaderboard
 
 A lightweight Streamlit dashboard for published AI model rankings. Discover the leading models by capability, compare scores, filter by organization and license, and explore historical results without maintaining hardcoded model rankings.
 

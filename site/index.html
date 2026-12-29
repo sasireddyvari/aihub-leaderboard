@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Explore the latest published AI model rankings by capability.">
-<title>AI Model Leaderboard | Sasi Reddyvari</title>
+<title>AI Hub Leaderboard | Sasi Reddyvari</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="app.js"></script>
 </head>
 <body>
 <main>
-<header class="masthead"><div class="brand"><span class="brand-mark">SR</span><h1>AI Model Leaderboard</h1></div><div class="header-tools"><span id="freshness" role="status">Refresh date: —</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme">◐</button></div></header>
+<header class="masthead"><div class="brand"><span class="brand-mark">SR</span><h1>AI Hub Leaderboard</h1></div><div class="header-tools"><span id="freshness" role="status">Refresh date: —</span><button id="theme" type="button" aria-label="Toggle theme" title="Toggle theme">◐</button></div></header>
 <section id="dashboard" hidden>
 <nav class="quick-nav" aria-label="Dashboard navigation"><button data-tab="recommendations" aria-pressed="true">Overview</button><button data-tab="open-models" aria-pressed="false">Open models</button><button data-tab="retrieval-panel" aria-pressed="false">Embeddings</button><button data-tab="tools-panel" aria-pressed="false">Build &amp; deploy</button><button data-tab="cost-panel" aria-pressed="false">Cost &amp; apps</button><button data-tab="rank-panel" aria-pressed="false">Rankings</button><button data-tab="resources" aria-pressed="false">Resources</button></nav>
 <section class="recommendations panel" id="recommendations"><div class="section-heading"><h2>Top models</h2><p class="muted">Hosted APIs and downloadable alternatives, by task.</p></div><div id="picks"></div><div class="overview-links"><button data-tab="open-models">Explore downloadable models</button><button data-tab="cost-panel">Compare API costs</button></div><details class="method"><summary>How picks are selected</summary><p>Arena ratings are comparative benchmark scores, not accuracy percentages. Higher scores generally rank better within the same benchmark. Small differences may not be meaningful. Position counts refer to listed entries, not unique model families. RAG uses search factuality or a labeled document proxy. Downloadable means matching model-family weights were found on Hugging Face or a local Ollama manifest; the benchmark variant, license, hardware and runtime compatibility still need checking.</p></details></section>
