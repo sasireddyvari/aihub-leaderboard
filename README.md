@@ -1,72 +1,67 @@
 # AI Hub Leaderboard
 
-A lightweight AI developer and architect hub for model selection, embeddings, retrieval, architecture guidance, deployment planning and API cost comparison. The static dashboard refreshes published benchmark data daily; the Streamlit companion supports historical exploration.
+AI developer and architect hub for selecting models, comparing retrieval capabilities, designing AI applications and estimating deployment costs.
 
-## Public web dashboard
+**[Live application](https://aihub-leaderboard.web.app/)** · [GitHub Pages mirror](https://sasireddyvari.github.io/aihub-leaderboard/)
 
-Primary website: https://aihub-leaderboard.web.app/
+## Implemented capabilities
 
-GitHub Pages mirror: https://sasireddyvari.github.io/aihub-leaderboard/
-
-Enable Settings → Pages → Source → GitHub Actions once. The Publish leaderboard workflow builds the static dashboard and refreshes the Arena snapshot daily at 03:23 UTC (06:23 Kuwait time), on master pushes and on manual dispatch. The last successful deployment remains available if a refresh fails. The static site presents six concise hosted/downloadable picks for text, agents and RAG, and separate tabs for open models, cost, rankings and resources. Model-family availability checks inspect official Hugging Face repository metadata for weight files and exact-name Ollama registry manifests for local model blobs; they check up to 80 families drawn from the first 14 open-license candidates per relevant overall board. A match is not verification of the exact benchmark configuration, open-source licensing, runtime compatibility, or hardware fit. Models without evidence are listed separately. RAG uses search factuality or a labeled document-understanding fallback. API cost estimates use OpenRouter rates with exact Arena model matching. The site uses versioned assets and responsive ranking cards; the refresh date is displayed in the header. Historical charts remain available in Streamlit.
-
-For local static preview:
-
-```bash
-pip install -r requirements.txt
-python build_site.py
-python -m http.server 8080 --directory _site
-```
-
-## Firebase Hosting
-
-The primary site is deployed at https://aihub-leaderboard.web.app/ using the Firebase project and Hosting site `aihub-leaderboard`. The following setup details are retained for maintenance.
-
-In GitHub repository Settings → Secrets and variables → Actions, create the repository variable `FIREBASE_PROJECT_ID` with the actual Firebase project ID, and repository secret `FIREBASE_SERVICE_ACCOUNT` with a dedicated deployment service account JSON key. Follow the [Firebase Hosting action service-account guide](https://github.com/FirebaseExtended/action-hosting-deploy/blob/main/docs/service-account.md); for this static live site use Firebase Hosting Admin and API Keys Viewer, not broad project Editor access. Never commit or share the key. If the project blocks key creation, use a separately configured workload identity federation setup.
-
-The existing Publish leaderboard workflow deploys the same validated static artifact to GitHub Pages and, when the Firebase project variable is configured, to Firebase Hosting. The Firebase job checks the public header and matching snapshot filename and revision after publishing. Firebase failures do not prevent the independent GitHub Pages deploy job. Run the workflow manually after configuring both credentials, or use the next scheduled or push build.
-
-## Developer intelligence
-
-The homepage shows benchmark positions rather than raw ratings; original values remain in expandable details and CSV. The Embeddings tab fetches a small MTEB Multilingual v2 retrieval/reranking summary on each build, comparing full task-type coverage only. A source failure is isolated and shown as unavailable. The Build & deploy tab offers rule-based architecture patterns, weight-only GPU memory and raw vector storage calculators. BFCL is linked for function-calling evaluation; no BFCL scores are imported. Model news and verified runtime compatibility are separate roadmap items.
+- Designed capability-specific recommendations for general AI, agents and retrieval-augmented generation.
+- Integrated Arena rankings, MTEB embedding and reranking benchmarks, and OpenRouter API pricing.
+- Implemented model-family availability checks using Hugging Face weight metadata and Ollama manifests.
+- Developed readable ranking positions, categorized filters, model comparisons and CSV export.
+- Built architecture guidance for RAG, agents, document intelligence and forecasting, with GPU-weight and vector-storage estimators.
+- Established daily data refresh, responsive browser tests and synchronized deployment to Firebase Hosting and GitHub Pages.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A[Arena public dataset] --> B[Hugging Face revision and file discovery]
-    B --> C[Normalize published scores and ranks]
-    C --> D[Hourly Streamlit cache]
-    D --> E[Interactive leaderboard and CSV]
+    A[Arena] --> E[Python snapshot builder]
+    B[MTEB] --> E
+    C[OpenRouter] --> E
+    D[Hugging Face / Ollama] --> E
+    E --> F[Validated static snapshot]
+    F --> G[Firebase Hosting]
+    F --> H[GitHub Pages]
 ```
 
-## Implemented capabilities
+The application uses HTML, CSS and JavaScript for the static dashboard. The Python build discovers Arena categories dynamically and retains published ranks and scores. The Streamlit companion supports historical exploration.
 
-- Integrated the public Arena dataset with dynamic discovery of available leaderboards and immutable source revisions.
-- Implemented category-specific rankings using the publisher's original rank and score fields, including rating, score and index_score schemas.
-- Developed organization, license and model-name filters, comparisons, historical score charts and CSV export.
-- Added published-date and retrieval-time indicators, hourly cache expiry and manual refresh.
-- Established schema and ranking tests and CI validation.
+## Data and comparison
 
-## Run
+| Source | Purpose |
+| --- | --- |
+| [Arena](https://arena.ai/leaderboard) | Published model rankings |
+| [MTEB](https://leaderboard.mteb.org/) | Embedding retrieval and reranking |
+| [OpenRouter](https://openrouter.ai/models) | API pricing and workload estimates |
+| [Hugging Face](https://huggingface.co/models) and [Ollama](https://ollama.com/library) | Model-family availability |
+
+Arena data: [Leaderboard Dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Benchmark ranks are comparable within their respective task sets, not accuracy percentages. MTEB comparisons require complete task-type coverage; API quality comparisons require exact model matches. Weight availability is not confirmation of exact benchmark configuration, commercial usage rights or runtime compatibility. Deployment and cost calculators provide estimates.
+
+## Run locally
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-streamlit run app.py
+python build_site.py
+python -m http.server 8080 --directory _site
 ```
 
-Open the URL printed by Streamlit. No model API key or GPU is required. Internet access to Hugging Face is needed. Select an arena and category to see the highest published rank. License filters use the publisher's labels; verify model license terms before deployment. Historical data is loaded only on request and may be larger than the latest snapshot.
+For historical exploration, run `streamlit run app.py`. No model API key is required.
 
-## Testing
+## Automated deployment
+
+GitHub Actions refreshes the data at 03:23 UTC daily, on master pushes and on manual dispatch. Both hosting services receive the same validated artifact; the last successful release remains available if a build fails.
+
+Firebase deployment uses repository variable `FIREBASE_PROJECT_ID` and secret `FIREBASE_SERVICE_ACCOUNT`. Credentials are maintained in GitHub Actions, never in source control. See the [Firebase deployment action](https://github.com/FirebaseExtended/action-hosting-deploy) for credential setup.
+
+## Validation
 
 ```bash
 python -m pytest -q
+node --check site/app.js
 ```
 
-The Pages workflow also checks responsive layouts and interactions in Chromium at 320–1440px on push and manual runs. The unit tests use synthetic rows to verify schema handling and category/date isolation. Live source availability depends on Hugging Face and Arena publication. The Pages workflow refreshes its snapshot daily; Streamlit continues to fetch data on demand.
-
-## Data attribution
-
-Source: [Arena Leaderboard Dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset), published by Arena under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The dashboard filters and visualizes the published data; it does not conduct independent model evaluations. See [Arena](https://arena.ai/leaderboard) for methodology and official rankings. Different benchmark scores are not interchangeable and historical methodology changes can affect comparisons.
+On code pushes and manual runs, Chromium checks the interface across seven viewport widths. The Firebase deployment job verifies the public title and matching data snapshot.
