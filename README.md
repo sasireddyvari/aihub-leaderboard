@@ -1,11 +1,12 @@
 # AI Hub Leaderboard
 
-A lightweight Streamlit dashboard for published AI model rankings. Discover the leading models by capability, compare scores, filter by organization and license, and explore historical results without maintaining hardcoded model rankings.
+A lightweight AI developer and architect hub for model selection, embeddings, retrieval, architecture guidance, deployment planning and API cost comparison. The static dashboard refreshes published benchmark data daily; the Streamlit companion supports historical exploration.
 
 ## Public web dashboard
 
-GitHub Pages deployment is configured at the expected URL:
-https://sasireddyvari.github.io/ai-model-leaderboard/
+Primary website: https://aihub-leaderboard.web.app/
+
+GitHub Pages mirror: https://sasireddyvari.github.io/aihub-leaderboard/
 
 Enable Settings → Pages → Source → GitHub Actions once. The Publish leaderboard workflow builds the static dashboard and refreshes the Arena snapshot daily at 03:23 UTC (06:23 Kuwait time), on master pushes and on manual dispatch. The last successful deployment remains available if a refresh fails. The static site presents six concise hosted/downloadable picks for text, agents and RAG, and separate tabs for open models, cost, rankings and resources. Model-family availability checks inspect official Hugging Face repository metadata for weight files and exact-name Ollama registry manifests for local model blobs; they check up to 80 families drawn from the first 14 open-license candidates per relevant overall board. A match is not verification of the exact benchmark configuration, open-source licensing, runtime compatibility, or hardware fit. Models without evidence are listed separately. RAG uses search factuality or a labeled document-understanding fallback. API cost estimates use OpenRouter rates with exact Arena model matching. The site uses versioned assets and responsive ranking cards; the refresh date is displayed in the header. Historical charts remain available in Streamlit.
 
@@ -17,9 +18,9 @@ python build_site.py
 python -m http.server 8080 --directory _site
 ```
 
-## Optional Firebase Hosting mirror
+## Firebase Hosting
 
-Target: https://aihub-leaderboard.web.app/ (requires ownership of this globally unique Hosting site ID). Create a Firebase project and initialize its Hosting site with the exact ID `aihub-leaderboard`. A separate Firebase project is recommended. Keep the Spark plan if free-tier quotas are sufficient.
+The primary site is deployed at https://aihub-leaderboard.web.app/ using the Firebase project and Hosting site `aihub-leaderboard`. The following setup details are retained for maintenance.
 
 In GitHub repository Settings → Secrets and variables → Actions, create the repository variable `FIREBASE_PROJECT_ID` with the actual Firebase project ID, and repository secret `FIREBASE_SERVICE_ACCOUNT` with a dedicated deployment service account JSON key. Follow the [Firebase Hosting action service-account guide](https://github.com/FirebaseExtended/action-hosting-deploy/blob/main/docs/service-account.md); for this static live site use Firebase Hosting Admin and API Keys Viewer, not broad project Editor access. Never commit or share the key. If the project blocks key creation, use a separately configured workload identity federation setup.
 
