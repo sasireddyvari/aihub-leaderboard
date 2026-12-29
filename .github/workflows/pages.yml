@@ -33,6 +33,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      - name: Save snapshot for Firebase Hosting
+        if: vars.FIREBASE_PROJECT_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: firebase-site
+          path: _site/
+          retention-days: 1
+          if-no-files-found: error
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -47,3 +55,59 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+  deploy-firebase:
+    name: Deploy to Firebase Hosting
+    if: vars.FIREBASE_PROJECT_ID != ''
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: firebase-site
+          path: _site
+      - name: Deploy to live site
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          channelId: live
+      - name: Verify public site and snapshot
+        run: |
+          python - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          import re
+          import json
+          import time
+
+          base = "https://aihub-leaderboard.web.app/"
+          expected = next(Path("_site").glob("rankings-*.json"))
+          expected_revision = json.loads(expected.read_text(encoding="utf-8"))["revision"]
+          for attempt in range(6):
+              try:
+                  with urlopen(base, timeout=15) as response:
+                      html = response.read().decode("utf-8")
+                  if "AI Hub Leaderboard" not in html:
+                      raise ValueError("Unexpected website title")
+                  script = re.search(r'src="(app-[a-f0-9]+\.js)"', html).group(1)
+                  with urlopen(base + script, timeout=15) as response:
+                      js = response.read().decode("utf-8")
+                  snapshot = re.search(r'rankings-[a-f0-9]+\.json', js).group(0)
+                  if snapshot != expected.name:
+                      raise ValueError("Public snapshot is not the deployed artifact yet")
+                  with urlopen(base + snapshot, timeout=30) as response:
+                      data = json.load(response)
+                  if data["revision"] != expected_revision or not data["boards"]:
+                      raise ValueError("Unexpected snapshot revision")
+                  print("Verified live AI Hub Leaderboard:", base, snapshot)
+                  break
+              except Exception:
+                  if attempt == 5:
+                      raise
+                  time.sleep(5)
+          PY

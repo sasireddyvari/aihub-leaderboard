@@ -17,6 +17,14 @@ python build_site.py
 python -m http.server 8080 --directory _site
 ```
 
+## Optional Firebase Hosting mirror
+
+Target: https://aihub-leaderboard.web.app/ (requires ownership of this globally unique Hosting site ID). Create a Firebase project and initialize its Hosting site with the exact ID `aihub-leaderboard`. A separate Firebase project is recommended. Keep the Spark plan if free-tier quotas are sufficient.
+
+In GitHub repository Settings → Secrets and variables → Actions, create the repository variable `FIREBASE_PROJECT_ID` with the actual Firebase project ID, and repository secret `FIREBASE_SERVICE_ACCOUNT` with a dedicated deployment service account JSON key. Follow the [Firebase Hosting action service-account guide](https://github.com/FirebaseExtended/action-hosting-deploy/blob/main/docs/service-account.md); for this static live site use Firebase Hosting Admin and API Keys Viewer, not broad project Editor access. Never commit or share the key. If the project blocks key creation, use a separately configured workload identity federation setup.
+
+The existing Publish leaderboard workflow deploys the same validated static artifact to GitHub Pages and, when the Firebase project variable is configured, to Firebase Hosting. The Firebase job checks the public header and matching snapshot filename and revision after publishing. Firebase failures do not prevent the independent GitHub Pages deploy job. Run the workflow manually after configuring both credentials, or use the next scheduled or push build.
+
 ## Developer intelligence
 
 The homepage shows benchmark positions rather than raw ratings; original values remain in expandable details and CSV. The Embeddings tab fetches a small MTEB Multilingual v2 retrieval/reranking summary on each build, comparing full task-type coverage only. A source failure is isolated and shown as unavailable. The Build & deploy tab offers rule-based architecture patterns, weight-only GPU memory and raw vector storage calculators. BFCL is linked for function-calling evaluation; no BFCL scores are imported. Model news and verified runtime compatibility are separate roadmap items.
