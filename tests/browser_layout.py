@@ -23,6 +23,17 @@ def main():
                 page.goto(url)
                 assert page.title() == "AI Hub Leaderboard | Sasi Reddyvari"
                 assert page.locator("h1").inner_text() == "AI Hub Leaderboard"
+                logo = page.locator(".brand-mark .monogram")
+                assert logo.is_visible()
+                assert logo.get_attribute("viewBox") == "0 0 64 48"
+                assert logo.locator("path").count() == 2
+                assert page.locator(".brand-mark").get_attribute("href") == "https://sasireddyvari-about.web.app/"
+                page.emulate_media(color_scheme="light")
+                assert logo.evaluate("(el) => getComputedStyle(el).color") == "rgb(15, 23, 42)"
+                page.locator("#theme").click()
+                assert logo.evaluate("(el) => getComputedStyle(el).color") == "rgb(241, 245, 249)"
+                page.locator("#theme").click()
+                assert logo.evaluate("(el) => getComputedStyle(el).color") == "rgb(15, 23, 42)"
                 page.locator("#dashboard").wait_for(state="visible", timeout=30_000)
                 assert page.locator("#picks .pick").count() == 6
                 assert page.locator("#freshness").inner_text().startswith("Refresh date: 20")
